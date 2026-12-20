@@ -38,5 +38,50 @@ public class CubicSpline {
             b[0] = m[0];
             return;
         }
+
+        double[] nodeC = new double[knots.length];
+
+        int equationCount = knots.length - 2;
+        double[] lower = new double[equationCount];
+        double[] diagonal = new double[equationCount];
+        double[] upper = new double[equationCount];
+        double[] rhs = new double[equationCount];
+
+        for (int row = 0; row < equationCount; row++) {
+            int i = row + 1;
+
+            diagonal[row] = 2 * (h[i - 1] + h[i]);
+            rhs[row] = 3 * (m[i] - m[i - 1]);
+
+            if (row > 0){
+                lower[row] = h[i - 1];
+            }
+
+            if (row < equationCount - 1) {
+                upper[row] = h[i];
+            }
+        }
+
+        double[] v = new double[equationCount];
+        double[] u = new double[equationCount];
+        v[0] = -upper[0] / diagonal[0];
+        u[0] = rhs[0] / diagonal[0];
+
+        for (int row = 1; row < equationCount; row++) {
+            double denominator = diagonal[row] + lower[row] * v[row - 1];
+
+            v[row] = -upper[row] / denominator;
+            u[row] = (rhs[row] - lower[row] * u[row - 1]) / denominator;
+        }
+
+        for (int row = equationCount - 1; row >= 0; row--) {
+            nodeC[row + 1] = u[row] + v[row] * nodeC[row + 2];
+        }
+
+        for (int i = 0; i < h.length; i++) {
+            c[i] = nodeC[i];
+            b[i] = m[i] - (h[i] * (2 * nodeC[i] + nodeC[i + 1])) / 3;
+            d[i] = (nodeC[i + 1] - nodeC[i]) / (3 * h[i]);
+        }
     }
 }
