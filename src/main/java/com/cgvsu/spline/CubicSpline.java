@@ -84,4 +84,26 @@ public class CubicSpline {
             d[i] = (nodeC[i + 1] - nodeC[i]) / (3 * h[i]);
         }
     }
+
+    public double valueAt(double parameter) {
+        double firstKnot = t[0];
+        double lastKnot = t[t.length - 1];
+
+        if (Double.isNaN(parameter) || firstKnot > parameter ||  lastKnot < parameter) {
+            throw new IllegalArgumentException("Parameter " + parameter + " must be in ["
+                    + firstKnot + ", " + lastKnot + "]");
+        }
+
+        int segmentIndex = t.length - 2;
+        for (int i = 0; i < t.length - 1; i++) {
+            if (t[i] <= parameter && parameter < t[i + 1]) {
+                segmentIndex = i;
+                break;
+            }
+        }
+
+        int i = segmentIndex;
+        double u = parameter - t[i];
+        return a[i] + u * (b[i] + u * (c[i] + u * d[i]));
+    }
 }
