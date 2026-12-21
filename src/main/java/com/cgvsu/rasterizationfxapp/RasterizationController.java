@@ -15,14 +15,37 @@ public class RasterizationController {
     @FXML
     private Canvas canvas;
     private List<Point2D> points = new ArrayList<Point2D>();
+    private int selectedPointIndex = -1;
 
 
     @FXML
     private void initialize() {
-        canvas.setOnMouseClicked(event -> {
-            Point2D point = new Point2D(event.getX(), event.getY());
+        canvas.setOnMousePressed(event -> {
             if (event.getButton() == MouseButton.PRIMARY) {
-                points.add(point);
+                selectedPointIndex = findPointIndex(event.getX(), event.getY());
+            }
+        });
+
+        canvas.setOnMouseDragged(event -> {
+            if  (selectedPointIndex < 0 || !event.isPrimaryButtonDown()) {
+                return;
+            }
+
+            Point2D movedPoint = new Point2D(event.getX(), event.getY());
+            points.set(selectedPointIndex, movedPoint);
+            redraw();
+        });
+
+        canvas.setOnMouseReleased(event -> {
+            if (event.getButton() != MouseButton.PRIMARY) {
+                return;
+            }
+
+            boolean startedOnEmptySpace = selectedPointIndex == -1;
+            selectedPointIndex = -1;
+
+            if (startedOnEmptySpace && event.isStillSincePress()) {
+                points.add(new Point2D(event.getX(), event.getY()));
                 redraw();
             }
         });
@@ -35,7 +58,7 @@ public class RasterizationController {
         boolean canDrawCurve = false;
 
         if (points.size() >= 2) {
-            Point2D first = points.get(0);
+            Point2D first = points.getFirst();
 
             for (int i = 1; i < points.size(); i++) {
                 if (!first.equals(points.get(i))) {
@@ -47,23 +70,26 @@ public class RasterizationController {
 
         if (canDrawCurve) {
             CubicSpline2D spline = new CubicSpline2D(points);
-            double startParameter = 0;
-            double endParameter = spline.getEndParameter();
-
-            Point2D startPoint = spline.pointAt(startParameter);
-
+            double[] knots = spline.getKnots();
             double targetStep = 2.0;
-            int segmentCount = Math.max(1, (int) Math.ceil(endParameter / targetStep));
+            Point2D startPoint = spline.pointAt(knots[0]);
 
-            for (int i = 1; i <= segmentCount; i++) {
-                double parameter = (i == segmentCount) ? endParameter : endParameter * i / segmentCount;
+            for (int i = 0; i < knots.length - 1; i++) {
+                double left = knots[i];
+                double right = knots[i + 1];
+                double length = right - left;
+                int segmentCount = Math.max(1, (int) Math.ceil(length / targetStep));
 
-                Point2D currentPoint = spline.pointAt(parameter);
-                graphics.strokeLine(
-                        startPoint.getX(), startPoint.getY(),
-                        currentPoint.getX(), currentPoint.getY()
-                );
-                startPoint = currentPoint;
+                for (int j = 1; j <= segmentCount; j++) {
+                    double parameter = (j == segmentCount) ? right : left + length * j / segmentCount;
+
+                    Point2D currentPoint = spline.pointAt(parameter);
+                    graphics.strokeLine(
+                            startPoint.getX(), startPoint.getY(),
+                            currentPoint.getX(), currentPoint.getY()
+                    );
+                    startPoint = currentPoint;
+                }
             }
         }
 
@@ -72,4 +98,19 @@ public class RasterizationController {
         }
     }
 
+    private int findPointIndex(double x, double y) {
+        int nearIndex = -1;
+        double nearestDistance = 6.0;
+
+        for  (int i = 0; i < points.size(); i++) {
+            double distance = points.get(i).distance(x, y);
+
+            if (distance <= nearestDistance) {
+                nearestDistance = distance;
+                nearIndex = i;
+            }
+        }
+
+        return nearIndex;
+    }
 }

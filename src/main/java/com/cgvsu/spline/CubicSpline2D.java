@@ -9,6 +9,7 @@ public class CubicSpline2D {
     private CubicSpline splineX;
     private CubicSpline splineY;
     private final double endParameter;
+    private final double[] knots;
 
     public  CubicSpline2D(List<Point2D> points) {
         List<Point2D> distinctNeighbours = new ArrayList<>();
@@ -24,7 +25,7 @@ public class CubicSpline2D {
             throw new IllegalArgumentException("A spline requires at least two distinct neighboring points");
         }
 
-        double[] knots = new double[count];
+        this.knots = new double[count];
         double[] xValues = new double[count];
         double[] yValues = new double[count];
 
@@ -52,5 +53,9 @@ public class CubicSpline2D {
 
     public double getEndParameter() {
         return endParameter;
+    }
+
+    public double[] getKnots() {
+        return knots.clone();
     }
 }
