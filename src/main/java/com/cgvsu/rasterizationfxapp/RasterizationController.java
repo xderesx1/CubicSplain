@@ -39,6 +39,21 @@ public class RasterizationController {
         });
 
         canvas.setOnMouseReleased(event -> {
+            if (event.getButton() == MouseButton.SECONDARY) {
+                if (!event.isStillSincePress() || event.isPrimaryButtonDown()) {
+                    return;
+                }
+
+                int index = findPointIndex(event.getX(), event.getY());
+
+                if (index >= 0) {
+                    points.remove(index);
+                    redraw();
+                }
+
+                return;
+            }
+
             if (event.getButton() != MouseButton.PRIMARY) {
                 return;
             }
