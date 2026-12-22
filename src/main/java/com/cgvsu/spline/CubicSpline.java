@@ -24,24 +24,33 @@ public class CubicSpline {
         double[] h = new double[knots.length - 1];
         double[] m = new double[knots.length - 1];
 
-        for (int i = 0; i < knots.length - 1; i++) {
-            this.a[i] = values[i];
-            if (knots[i] < knots[i + 1]) {
-                h[i] = knots[i + 1] - knots[i];
-                m[i] = (values[i + 1] - values[i]) / h[i];
-            } else {
-                throw new IllegalArgumentException("knots must be strictly increasing");
-            }
-        }
+        prepareIntervals(values, h, m);
 
         if (knots.length == 2) {
             b[0] = m[0];
             return;
         }
 
-        double[] nodeC = new double[knots.length];
+        double[] nodeC = solveNodeCoefficients(h, m);
+        fillSegmentCoefficients(h, m, nodeC);
+    }
 
-        int equationCount = knots.length - 2;
+    private void prepareIntervals(double[] values, double[] h, double[] m) {
+        for (int i = 0; i < h.length; i++) {
+            this.a[i] = values[i];
+            if (t[i] < t[i + 1]) {
+                h[i] = t[i + 1] - t[i];
+                m[i] = (values[i + 1] - values[i]) / h[i];
+            } else {
+                throw new IllegalArgumentException("knots must be strictly increasing");
+            }
+        }
+    }
+
+    private static double[] solveNodeCoefficients(double[] h, double[] m) {
+        double[] nodeC = new double[h.length + 1];
+
+        int equationCount = h.length - 1;
         double[] lower = new double[equationCount];
         double[] diagonal = new double[equationCount];
         double[] upper = new double[equationCount];
@@ -53,7 +62,7 @@ public class CubicSpline {
             diagonal[row] = 2 * (h[i - 1] + h[i]);
             rhs[row] = 3 * (m[i] - m[i - 1]);
 
-            if (row > 0){
+            if (row > 0) {
                 lower[row] = h[i - 1];
             }
 
@@ -78,6 +87,10 @@ public class CubicSpline {
             nodeC[row + 1] = u[row] + v[row] * nodeC[row + 2];
         }
 
+        return nodeC;
+    }
+
+    private void fillSegmentCoefficients(double[] h, double[] m, double[] nodeC) {
         for (int i = 0; i < h.length; i++) {
             c[i] = nodeC[i];
             b[i] = m[i] - (h[i] * (2 * nodeC[i] + nodeC[i + 1])) / 3;

@@ -11,17 +11,10 @@ public class CubicSpline2D {
     private final double endParameter;
     private final double[] knots;
 
-    public  CubicSpline2D(List<Point2D> points) {
-        List<Point2D> distinctNeighbours = new ArrayList<>();
-        for (Point2D point : points) {
-            int count = distinctNeighbours.size();
-            if (count == 0 || !point.equals(distinctNeighbours.get(count - 1))) {
-                distinctNeighbours.add(point);
-            }
-        }
-
+    public CubicSpline2D(List<Point2D> points) {
+        List<Point2D> distinctNeighbours = removeConsecutiveDuplicates(points);
         int count = distinctNeighbours.size();
-        if (count < 2){
+        if (count < 2) {
             throw new IllegalArgumentException("A spline requires at least two distinct neighboring points");
         }
 
@@ -34,7 +27,7 @@ public class CubicSpline2D {
             xValues[i] = point.getX();
             yValues[i] = point.getY();
 
-            if (i > 0){
+            if (i > 0) {
                 Point2D previous = distinctNeighbours.get(i - 1);
                 knots[i] = knots[i - 1] + previous.distance(point);
             }
@@ -43,6 +36,17 @@ public class CubicSpline2D {
         splineX = new CubicSpline(knots, xValues);
         splineY = new CubicSpline(knots, yValues);
         endParameter = knots[count - 1];
+    }
+
+    private static List<Point2D> removeConsecutiveDuplicates(List<Point2D> points) {
+        List<Point2D> distinctNeighbours = new ArrayList<>();
+        for (Point2D point : points) {
+            int count = distinctNeighbours.size();
+            if (count == 0 || !point.equals(distinctNeighbours.get(count - 1))) {
+                distinctNeighbours.add(point);
+            }
+        }
+        return distinctNeighbours;
     }
 
     public Point2D pointAt(double parameter) {

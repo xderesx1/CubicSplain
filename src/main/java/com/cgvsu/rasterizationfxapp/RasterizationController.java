@@ -1,5 +1,7 @@
 package com.cgvsu.rasterizationfxapp;
 
+import com.cgvsu.rasterization.PixelDrawer;
+import com.cgvsu.rasterization.Rasterization;
 import com.cgvsu.spline.CubicSpline2D;
 import javafx.fxml.FXML;
 import javafx.scene.canvas.Canvas;
@@ -73,6 +75,17 @@ public class RasterizationController {
             double[] knots = spline.getKnots();
             double targetStep = 2.0;
             Point2D startPoint = spline.pointAt(knots[0]);
+            int previousX = (int) Math.floor(startPoint.getX());
+            int previousY = (int) Math.floor(startPoint.getY());
+
+            double width = canvas.getWidth();
+            double height = canvas.getHeight();
+            FXPixelDrawer canvasPixels = new FXPixelDrawer(graphics.getPixelWriter());
+            PixelDrawer pixelDrawer = (x, y, color) -> {
+                if (x >= 0 && x < width && y >= 0 && y < height) {
+                    canvasPixels.putPixel(x, y, color);
+                }
+            };
 
             for (int i = 0; i < knots.length - 1; i++) {
                 double left = knots[i];
@@ -83,12 +96,16 @@ public class RasterizationController {
                 for (int j = 1; j <= segmentCount; j++) {
                     double parameter = (j == segmentCount) ? right : left + length * j / segmentCount;
 
-                    Point2D currentPoint = spline.pointAt(parameter);
-                    graphics.strokeLine(
-                            startPoint.getX(), startPoint.getY(),
-                            currentPoint.getX(), currentPoint.getY()
+                    Point2D currentPoint = i == knots.length - 2 && j == segmentCount
+                            ? points.getLast()
+                            : spline.pointAt(parameter);
+                    int currentX = (int) Math.floor(currentPoint.getX());
+                    int currentY = (int) Math.floor(currentPoint.getY());
+                    Rasterization.drawLineBresenham(
+                            pixelDrawer, previousX, previousY, currentX, currentY, 0xFF000000
                     );
-                    startPoint = currentPoint;
+                    previousX = currentX;
+                    previousY = currentY;
                 }
             }
         }
